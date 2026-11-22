@@ -8,6 +8,7 @@ import json
 import os
 
 DATA_FILE = "courses.json"
+NO_COURSES_MESSAGE = "No courses yet. Add one: python gpa.py add <name> <credits> <percent>"
 
 
 class GradingScale:
@@ -84,11 +85,22 @@ def calculate_gpa(courses, scale):
     return total_points / total_credits
 
 
+class DataFileError(Exception):
+    """courses.json exists but cannot be read as a list of courses (risk R2)."""
+
+
 def load_courses(path=DATA_FILE):
     if not os.path.exists(path):
         return []
-    with open(path) as f:
-        return json.load(f)
+    with open(path, encoding="utf-8") as f:
+        try:
+            data = json.load(f)
+        except json.JSONDecodeError as error:
+            raise DataFileError(f"{path} is not valid JSON ({error.msg}, line {error.lineno}). "
+                                "Fix or rename the file; it was not changed.") from error
+    if not isinstance(data, list):
+        raise DataFileError(f"{path} must contain a list of courses; it was not changed.")
+    return data
 
 
 def save_courses(courses, path=DATA_FILE):
@@ -108,10 +120,18 @@ def main():
     sub.add_parser("list", help="list courses")
 
     gpa_cmd = sub.add_parser("gpa", help="show GPA")
-    gpa_cmd.add_argument("--scale", default="kbtu")
+    gpa_cmd.add_argument("--scale", default="kbtu", choices=sorted(SCALES))
 
     args = parser.parse_args()
 
+    try:
+        return run_command(args, parser)
+    except DataFileError as error:
+        print("Error: " + str(error))
+        return 2
+
+
+def run_command(args, parser):
     if args.command == "add":
         try:
             validate_course(args.credits, args.percent)
@@ -124,10 +144,15 @@ def main():
         print("Added " + args.name)
     elif args.command == "list":
         courses = load_courses()
+        if not courses:
+            print(NO_COURSES_MESSAGE)
         for c in courses:
             print(c["name"] + " - " + str(c["credits"]) + " credits - " + str(c["percent"]) + "%")
     elif args.command == "gpa":
         courses = load_courses()
+        if not courses:
+            print(NO_COURSES_MESSAGE)
+            return 0
         try:
             gpa = calculate_gpa(courses, args.scale)
         except ValueError as error:
