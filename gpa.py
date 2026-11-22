@@ -10,57 +10,53 @@ import os
 DATA_FILE = "courses.json"
 
 
+class GradingScale:
+    """One grading scale (Strategy). Every scale answers the same two questions:
+    which letter does a percent get, and how many points is a letter worth."""
+
+    def __init__(self, label: str, bands: list[tuple[float, str, float]]) -> None:
+        # bands: (minimum percent, letter, points), from highest to lowest
+        self.label = label
+        self.bands = bands
+
+    def percent_to_letter(self, percent: float) -> str:
+        for minimum, letter, _points in self.bands:
+            if percent >= minimum:
+                return letter
+        return self.bands[-1][1]
+
+    def letter_to_points(self, letter: str) -> float:
+        for _minimum, band_letter, points in self.bands:
+            if band_letter == letter:
+                return points
+        raise KeyError(letter)
+
+
+KBTU = GradingScale("KBTU 4.0 scale", [
+    (95, "A", 4.0), (90, "A-", 3.67), (85, "B+", 3.33), (80, "B", 3.0),
+    (75, "B-", 2.67), (70, "C+", 2.33), (65, "C", 2.0), (60, "C-", 1.67),
+    (55, "D+", 1.33), (50, "D", 1.0), (0, "F", 0.0),
+])
+
+US = GradingScale("US 4.0 scale", [
+    (90, "A", 4.0), (80, "B", 3.0), (70, "C", 2.0), (60, "D", 1.0), (0, "F", 0.0),
+])
+
+SCALES = {"kbtu": KBTU, "us": US}
+
+
+def get_scale(name: str) -> GradingScale:
+    if name not in SCALES:
+        raise ValueError("Unknown scale: " + name)
+    return SCALES[name]
+
+
 def percent_to_letter(percent, scale):
-    if scale == "kbtu":
-        if percent >= 95:
-            return "A"
-        elif percent >= 90:
-            return "A-"
-        elif percent >= 85:
-            return "B+"
-        elif percent >= 80:
-            return "B"
-        elif percent >= 75:
-            return "B-"
-        elif percent >= 70:
-            return "C+"
-        elif percent >= 65:
-            return "C"
-        elif percent >= 60:
-            return "C-"
-        elif percent >= 55:
-            return "D+"
-        elif percent >= 50:
-            return "D"
-        else:
-            return "F"
-    elif scale == "us":
-        if percent >= 90:
-            return "A"
-        elif percent >= 80:
-            return "B"
-        elif percent >= 70:
-            return "C"
-        elif percent >= 60:
-            return "D"
-        else:
-            return "F"
-    else:
-        raise ValueError("Unknown scale: " + scale)
+    return get_scale(scale).percent_to_letter(percent)
 
 
 def letter_to_points(letter, scale):
-    if scale == "kbtu":
-        points = {
-            "A": 4.0, "A-": 3.67, "B+": 3.33, "B": 3.0, "B-": 2.67,
-            "C+": 2.33, "C": 2.0, "C-": 1.67, "D+": 1.33, "D": 1.0, "F": 0.0,
-        }
-        return points[letter]
-    elif scale == "us":
-        points = {"A": 4.0, "B": 3.0, "C": 2.0, "D": 1.0, "F": 0.0}
-        return points[letter]
-    else:
-        raise ValueError("Unknown scale: " + scale)
+    return get_scale(scale).letter_to_points(letter)
 
 
 def calculate_gpa(courses, scale):
@@ -114,10 +110,7 @@ def main():
     elif args.command == "gpa":
         courses = load_courses()
         gpa = calculate_gpa(courses, args.scale)
-        if args.scale == "kbtu":
-            print("GPA (KBTU 4.0 scale): " + str(round(gpa, 2)))
-        elif args.scale == "us":
-            print("GPA (US 4.0 scale): " + str(round(gpa, 2)))
+        print("GPA (" + get_scale(args.scale).label + "): " + str(round(gpa, 2)))
     else:
         parser.print_help()
 

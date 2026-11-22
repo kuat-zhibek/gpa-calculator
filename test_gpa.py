@@ -22,3 +22,18 @@ def test_calculate_gpa():
     ]
     gpa = calculate_gpa(courses, "kbtu")
     assert round(gpa, 2) == 3.62
+
+
+def test_kbtu_band_boundaries():
+    # AC1: lowest percent of each KBTU band and one step below it
+    expected = [(95, "A"), (90, "A-"), (85, "B+"), (80, "B"), (75, "B-"), (70, "C+"),
+                (65, "C"), (60, "C-"), (55, "D+"), (50, "D"), (49.9, "F")]
+    for percent, letter in expected:
+        assert percent_to_letter(percent, "kbtu") == letter
+
+
+def test_us_band_boundaries():
+    # AC2
+    expected = [(90, "A"), (89.9, "B"), (80, "B"), (70, "C"), (60, "D"), (59.9, "F")]
+    for percent, letter in expected:
+        assert percent_to_letter(percent, "us") == letter
