@@ -1,0 +1,9 @@
+Equivalence check: 2002 percent values x 2 functions, old == new for both scales
+Added Math
+Added History
+Added Art
+Math - 5 credits - 96.0%
+History - 3 credits - 82.0%
+Art - 2 credits - 67.5%
+GPA (KBTU 4.0 scale): 3.3
+GPA (US 4.0 scale): 3.1

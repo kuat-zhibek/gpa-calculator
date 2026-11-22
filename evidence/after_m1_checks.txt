@@ -1,0 +1,22 @@
+$ python -m pytest -v
+test_gpa.py::test_percent_to_letter_kbtu PASSED                          [  7%]
+test_gpa.py::test_percent_to_letter_us PASSED                            [ 14%]
+test_gpa.py::test_letter_to_points PASSED                                [ 21%]
+test_gpa.py::test_calculate_gpa PASSED                                   [ 28%]
+test_gpa.py::test_kbtu_band_boundaries PASSED                            [ 35%]
+test_gpa.py::test_us_band_boundaries PASSED                              [ 42%]
+test_gpa.py::test_validate_course_rejects_out_of_range[0-90] PASSED      [ 50%]
+test_gpa.py::test_validate_course_rejects_out_of_range[-3-70] PASSED     [ 57%]
+test_gpa.py::test_validate_course_rejects_out_of_range[31-80] PASSED     [ 64%]
+test_gpa.py::test_validate_course_rejects_out_of_range[5--1] PASSED      [ 71%]
+test_gpa.py::test_validate_course_rejects_out_of_range[5-150] PASSED     [ 78%]
+test_gpa.py::test_validate_course_accepts_boundaries PASSED              [ 85%]
+test_gpa.py::test_gpa_never_exceeds_scale_with_bad_stored_data PASSED    [ 92%]
+test_gpa.py::test_cli_add_rejects_negative_credits PASSED                [100%]
+============================== 14 passed in 0.05s ==============================
+
+$ ruff check .
+All checks passed!
+
+$ mypy gpa.py
+Success: no issues found in 1 source file

@@ -1,0 +1,29 @@
+== After mitigation 2 (commit 86c1828) ==
+$ python gpa.py gpa
+No courses yet. Add one: python gpa.py add <name> <credits> <percent>
+(exit code 0)
+$ python gpa.py list
+No courses yet. Add one: python gpa.py add <name> <credits> <percent>
+(exit code 0)
+$ python gpa.py gpa --scale ects
+gpa.py gpa: error: argument --scale: invalid choice: 'ects' (choose from 'kbtu', 'us')
+(exit code 2)
+$ python gpa.py list
+Error: courses.json is not valid JSON (Expecting value, line 2). Fix or rename the file; it was not changed.
+(exit code 2)
+$ python gpa.py add Math 5 96
+Error: courses.json is not valid JSON (Expecting value, line 2). Fix or rename the file; it was not changed.
+(exit code 2)
+file still: {"broken": 
+$ python gpa.py add Math 5 96
+Added Math
+(exit code 0)
+$ python gpa.py add History 3 82
+Added History
+(exit code 0)
+$ python gpa.py gpa
+GPA (KBTU 4.0 scale): 3.62
+(exit code 0)
+$ python gpa.py gpa --scale us
+GPA (US 4.0 scale): 3.62
+(exit code 0)

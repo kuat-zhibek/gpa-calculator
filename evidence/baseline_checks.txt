@@ -1,0 +1,18 @@
+$ python -m pytest -v
+collecting ... collected 4 items
+
+test_gpa.py::test_percent_to_letter_kbtu PASSED                          [ 25%]
+test_gpa.py::test_percent_to_letter_us PASSED                            [ 50%]
+test_gpa.py::test_letter_to_points PASSED                                [ 75%]
+test_gpa.py::test_calculate_gpa PASSED                                   [100%]
+
+============================== 4 passed in 0.01s ===============================
+
+$ ruff check .
+All checks passed!
+
+$ mypy gpa.py
+Success: no issues found in 1 source file
+
+$ python -m compileall -q .
+exit 0
