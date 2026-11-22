@@ -78,3 +78,39 @@ def test_cli_add_rejects_negative_credits(tmp_path):
     assert result.returncode == 2
     assert "credits must be between 1 and 30" in result.stdout
     assert not (tmp_path / "courses.json").exists()
+
+
+# --- Mitigation 2 (risk R2): empty or corrupted data, unknown scale ---
+
+def test_cli_gpa_with_no_courses_shows_message(tmp_path):
+    result = run_cli(tmp_path, "gpa")
+    assert result.returncode == 0
+    assert "No courses yet" in result.stdout
+    assert "Traceback" not in result.stderr
+
+
+def test_cli_corrupted_file_gives_clear_error_and_is_not_overwritten(tmp_path):
+    broken = '{"broken": '
+    (tmp_path / "courses.json").write_text(broken)
+    for args in (["list"], ["gpa"], ["add", "Math", "5", "96"]):
+        result = run_cli(tmp_path, *args)
+        assert result.returncode == 2
+        assert "not valid JSON" in result.stdout
+        assert "Traceback" not in result.stderr
+    assert (tmp_path / "courses.json").read_text() == broken
+
+
+def test_cli_unknown_scale_is_rejected_by_argparse(tmp_path):
+    result = run_cli(tmp_path, "gpa", "--scale", "ects")
+    assert result.returncode == 2
+    assert "invalid choice" in result.stderr
+    assert "Traceback" not in result.stderr
+
+
+def test_cli_normal_output_format_unchanged(tmp_path):
+    # AC4: output for valid input is the same as in the baseline
+    run_cli(tmp_path, "add", "Math", "5", "96")
+    run_cli(tmp_path, "add", "History", "3", "82")
+    assert run_cli(tmp_path, "list").stdout == "Math - 5 credits - 96.0%\nHistory - 3 credits - 82.0%\n"
+    assert run_cli(tmp_path, "gpa").stdout == "GPA (KBTU 4.0 scale): 3.62\n"
+    assert run_cli(tmp_path, "gpa", "--scale", "us").stdout == "GPA (US 4.0 scale): 3.62\n"
