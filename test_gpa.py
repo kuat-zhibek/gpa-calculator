@@ -1,4 +1,10 @@
-from gpa import calculate_gpa, letter_to_points, percent_to_letter
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from gpa import calculate_gpa, letter_to_points, percent_to_letter, validate_course
 
 
 def test_percent_to_letter_kbtu():
@@ -37,3 +43,38 @@ def test_us_band_boundaries():
     expected = [(90, "A"), (89.9, "B"), (80, "B"), (70, "C"), (60, "D"), (59.9, "F")]
     for percent, letter in expected:
         assert percent_to_letter(percent, "us") == letter
+
+
+# --- Mitigation 1 (risk R1): invalid credits / percent ---
+
+GPA_SCRIPT = str(Path(__file__).parent / "gpa.py")
+
+
+def run_cli(tmp_path, *args):
+    return subprocess.run([sys.executable, GPA_SCRIPT, *args], cwd=tmp_path,
+                          capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("credits, percent", [(0, 90), (-3, 70), (31, 80), (5, -1), (5, 150)])
+def test_validate_course_rejects_out_of_range(credits, percent):
+    with pytest.raises(ValueError):
+        validate_course(credits, percent)
+
+
+def test_validate_course_accepts_boundaries():
+    validate_course(1, 0)
+    validate_course(30, 100)
+
+
+def test_gpa_never_exceeds_scale_with_bad_stored_data():
+    courses = [{"name": "Physics", "credits": 5, "percent": 150},
+               {"name": "Art", "credits": -3, "percent": 70}]
+    with pytest.raises(ValueError):
+        calculate_gpa(courses, "kbtu")
+
+
+def test_cli_add_rejects_negative_credits(tmp_path):
+    result = run_cli(tmp_path, "add", "Art", "-3", "70")
+    assert result.returncode == 2
+    assert "credits must be between 1 and 30" in result.stdout
+    assert not (tmp_path / "courses.json").exists()
