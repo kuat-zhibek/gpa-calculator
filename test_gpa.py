@@ -51,7 +51,7 @@ GPA_SCRIPT = str(Path(__file__).parent / "gpa.py")
 
 
 def run_cli(tmp_path, *args):
-    return subprocess.run([sys.executable, GPA_SCRIPT, *args], cwd=tmp_path,
+    return subprocess.run([sys.executable, GPA_SCRIPT, *args], check=False, cwd=tmp_path,
                           capture_output=True, text=True)
 
 
