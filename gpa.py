@@ -59,10 +59,24 @@ def letter_to_points(letter, scale):
     return get_scale(scale).letter_to_points(letter)
 
 
+MAX_CREDITS = 30
+
+
+def validate_course(credits: int, percent: float) -> None:
+    """Reject values that would make the GPA meaningless (risk R1)."""
+    if credits < 1 or credits > MAX_CREDITS:
+        raise ValueError(f"credits must be between 1 and {MAX_CREDITS}, got {credits}")
+    if percent < 0 or percent > 100:
+        raise ValueError(f"percent must be between 0 and 100, got {percent}")
+
+
 def calculate_gpa(courses, scale):
+    if not courses:
+        raise ValueError("no courses to calculate GPA")
     total_points = 0
     total_credits = 0
     for course in courses:
+        validate_course(course["credits"], course["percent"])
         letter = percent_to_letter(course["percent"], scale)
         points = letter_to_points(letter, scale)
         total_points += points * course["credits"]
@@ -99,6 +113,11 @@ def main():
     args = parser.parse_args()
 
     if args.command == "add":
+        try:
+            validate_course(args.credits, args.percent)
+        except ValueError as error:
+            print("Error: " + str(error))
+            return 2
         courses = load_courses()
         courses.append({"name": args.name, "credits": args.credits, "percent": args.percent})
         save_courses(courses)
@@ -109,11 +128,16 @@ def main():
             print(c["name"] + " - " + str(c["credits"]) + " credits - " + str(c["percent"]) + "%")
     elif args.command == "gpa":
         courses = load_courses()
-        gpa = calculate_gpa(courses, args.scale)
+        try:
+            gpa = calculate_gpa(courses, args.scale)
+        except ValueError as error:
+            print("Error: " + str(error))
+            return 2
         print("GPA (" + get_scale(args.scale).label + "): " + str(round(gpa, 2)))
     else:
         parser.print_help()
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
