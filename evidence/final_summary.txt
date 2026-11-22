@@ -1,0 +1,15 @@
+$ python -m pytest -v
+============================== 18 passed in 0.35s ==============================
+$ ruff check .
+All checks passed!
+$ mypy gpa.py
+Success: no issues found in 1 source file
+$ python -m compileall -q .
+exit 0
+$ git log --oneline
+2d91e14 Update README: validation behaviour, layout, development checks
+c95a626 Mitigation R2: clear errors for empty/corrupted data file and unknown scale; never overwrite a corrupted file
+e0c925d Mitigation R1: validate credits (1-30) and percent (0-100); guard GPA against empty/invalid data
+d461475 Refactor: grading scales as Strategy objects (removes 3 duplicated scale conditionals)
+babd5f7 Add AGENTS.md with acceptance criteria and agent boundaries
+cb22fc4 Baseline v1: GPA calculator CLI

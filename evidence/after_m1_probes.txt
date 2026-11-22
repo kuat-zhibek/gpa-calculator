@@ -1,0 +1,19 @@
+== After mitigation 1 ==
+$ python gpa.py add Physics 5 150
+Error: percent must be between 0 and 100, got 150.0
+(exit code 2)
+$ python gpa.py add Art -3 70
+Error: credits must be between 1 and 30, got -3
+(exit code 2)
+$ python gpa.py add Seminar 0 90
+Error: credits must be between 1 and 30, got 0
+(exit code 2)
+$ python gpa.py add Math 5 96
+Added Math
+(exit code 0)
+$ python gpa.py gpa
+GPA (KBTU 4.0 scale): 4.0
+(exit code 0)
+$ python gpa.py gpa
+Error: credits must be between 1 and 30, got -3
+(exit code 2)

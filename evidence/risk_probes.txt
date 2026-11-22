@@ -1,0 +1,54 @@
+== Re-check on refactored version (commit d461475), read-only probes in a temp folder ==
+## F1 invalid credits/percent accepted
+$ python gpa.py add Physics 5 150
+Added Physics
+(exit code 0)
+$ python gpa.py add Art -3 70
+Added Art
+(exit code 0)
+$ python gpa.py gpa
+GPA (KBTU 4.0 scale): 6.5
+(exit code 0)
+## F2 empty data
+$ python gpa.py gpa
+ZeroDivisionError: division by zero
+(exit code 1)
+## F2b zero credits
+$ python gpa.py add Seminar 0 90
+Added Seminar
+(exit code 0)
+$ python gpa.py gpa
+ZeroDivisionError: float division by zero
+(exit code 1)
+## F3 corrupted data file
+$ python gpa.py list
+json.decoder.JSONDecodeError: Expecting value: line 2 column 1 (char 12)
+(exit code 1)
+## F4 rounding
+round(29/8, 2) = 3.62
+## F5 typing
+Found 14 errors in 1 file (checked 1 source file)
+## F6 dependencies
+requirements.txt:
+pytest
+## F7 JSON injection via name
+$ python gpa.py add Math","credits":99,"x":" 3 90
+Added Math","credits":99,"x":"
+(exit code 0)
+{'name': 'Math","credits":99,"x":"', 'credits': 3, 'percent': 90.0}
+## F8 non-ASCII name
+$ python gpa.py add Қазақ тілі 3 88
+Added Қазақ тілі
+(exit code 0)
+[
+  {
+    "name": "\u049a\u0430\u0437\u0430\u049b \u0442\u04
+$ python gpa.py list
+Қазақ тілі - 3 credits - 88.0%
+(exit code 0)
+## F9 CI
+0
+## F10 unknown scale
+$ python gpa.py gpa --scale ects
+ValueError: Unknown scale: ects
+(exit code 1)

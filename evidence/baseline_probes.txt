@@ -1,0 +1,37 @@
+## P1 empty data
+$ python gpa.py gpa
+ZeroDivisionError: division by zero
+(exit code 1)
+## P2 out-of-range input accepted
+$ python gpa.py add Physics 5 150
+Added Physics
+(exit code 0)
+$ python gpa.py add Art -3 70
+Added Art
+(exit code 0)
+$ python gpa.py list
+Art - -3 credits - 70.0%
+(exit code 0)
+$ python gpa.py gpa
+GPA (KBTU 4.0 scale): 6.5
+(exit code 0)
+## P3 zero credits
+$ python gpa.py add Seminar 0 90
+Added Seminar
+(exit code 0)
+$ python gpa.py gpa
+ZeroDivisionError: float division by zero
+(exit code 1)
+## P4 unknown scale
+$ python gpa.py add Math 5 96
+Added Math
+(exit code 0)
+$ python gpa.py gpa --scale ects
+ValueError: Unknown scale: ects
+(exit code 1)
+## P5 corrupted data file
+$ python gpa.py list
+json.decoder.JSONDecodeError: Expecting value: line 2 column 1 (char 12)
+(exit code 1)
+## P6 strict typing
+Found 14 errors in 1 file (checked 1 source file)

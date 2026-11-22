@@ -1,0 +1,14 @@
+$ python -m pytest -v
+test_gpa.py::test_percent_to_letter_kbtu PASSED                          [ 16%]
+test_gpa.py::test_percent_to_letter_us PASSED                            [ 33%]
+test_gpa.py::test_letter_to_points PASSED                                [ 50%]
+test_gpa.py::test_calculate_gpa PASSED                                   [ 66%]
+test_gpa.py::test_kbtu_band_boundaries PASSED                            [ 83%]
+test_gpa.py::test_us_band_boundaries PASSED                              [100%]
+============================== 6 passed in 0.02s ===============================
+
+$ ruff check .
+All checks passed!
+
+$ mypy gpa.py
+Success: no issues found in 1 source file

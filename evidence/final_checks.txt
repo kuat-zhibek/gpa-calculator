@@ -1,0 +1,29 @@
+$ python -m pytest -v
+test_gpa.py::test_percent_to_letter_kbtu PASSED                          [  5%]
+test_gpa.py::test_percent_to_letter_us PASSED                            [ 11%]
+test_gpa.py::test_letter_to_points PASSED                                [ 16%]
+test_gpa.py::test_calculate_gpa PASSED                                   [ 22%]
+test_gpa.py::test_kbtu_band_boundaries PASSED                            [ 27%]
+test_gpa.py::test_us_band_boundaries PASSED                              [ 33%]
+test_gpa.py::test_validate_course_rejects_out_of_range[0-90] PASSED      [ 38%]
+test_gpa.py::test_validate_course_rejects_out_of_range[-3-70] PASSED     [ 44%]
+test_gpa.py::test_validate_course_rejects_out_of_range[31-80] PASSED     [ 50%]
+test_gpa.py::test_validate_course_rejects_out_of_range[5--1] PASSED      [ 55%]
+test_gpa.py::test_validate_course_rejects_out_of_range[5-150] PASSED     [ 61%]
+test_gpa.py::test_validate_course_accepts_boundaries PASSED              [ 66%]
+test_gpa.py::test_gpa_never_exceeds_scale_with_bad_stored_data PASSED    [ 72%]
+test_gpa.py::test_cli_add_rejects_negative_credits PASSED                [ 77%]
+test_gpa.py::test_cli_gpa_with_no_courses_shows_message PASSED           [ 83%]
+test_gpa.py::test_cli_corrupted_file_gives_clear_error_and_is_not_overwritten PASSED [ 88%]
+test_gpa.py::test_cli_unknown_scale_is_rejected_by_argparse PASSED       [ 94%]
+test_gpa.py::test_cli_normal_output_format_unchanged PASSED              [100%]
+============================== 18 passed in 0.33s ==============================
+
+$ ruff check .
+All checks passed!
+
+$ mypy gpa.py
+Success: no issues found in 1 source file
+
+$ python -m compileall -q .
+exit 0
