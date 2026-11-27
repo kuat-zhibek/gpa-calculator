@@ -4,6 +4,7 @@ The cases run IN ORDER through the real command line, in one temporary folder,
 starting from the same sample data as the low-code version:
 Calculus (5 credits, 96%) and History (3 credits, 72%).
 """
+import copy
 import json
 import subprocess
 import sys
@@ -44,7 +45,14 @@ def test_contract_case(folder, case_id, args, exit_code, expected, count):
     assert result.returncode == exit_code, case_id
     assert expected in result.stdout, case_id
     assert "Traceback" not in result.stderr
-    assert len(json.loads((folder / "courses.json").read_text())) == count
+    stored = json.loads((folder / "courses.json").read_text())
+    assert len(stored) == count
+    # Review finding F7: the starting courses are never changed, and the added courses are stored exactly.
+    assert stored[:2] == SAMPLE
+    if count >= 3:
+        assert stored[2] == {"name": "Physics", "credits": 4, "percent": 88.0}
+    if count >= 4:
+        assert stored[3] == {"name": "Art", "credits": 1, "percent": 100.0}
 
 
 def test_name_length_boundaries(tmp_path):
@@ -56,6 +64,8 @@ def test_name_length_boundaries(tmp_path):
 
 def test_add_course_does_not_change_input_list():
     from gpa import add_course
-    courses = list(SAMPLE)
+    # Review finding F8: deep copies, so a change inside a course dict would be noticed.
+    courses = copy.deepcopy(SAMPLE)
+    original = copy.deepcopy(SAMPLE)
     add_course(courses, "Physics", "4", "88")
-    assert courses == SAMPLE
+    assert courses == original

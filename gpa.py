@@ -4,8 +4,11 @@ Stores courses in a JSON file and calculates GPA on different scales.
 """
 
 import argparse
+import io
 import json
 import os
+import sys
+import tempfile
 
 DATA_FILE = "courses.json"
 NO_COURSES_MESSAGE = "No courses yet. Add one: python gpa.py add <name> <credits> <percent>"
@@ -85,7 +88,7 @@ class CourseInputError(ValueError):
 def parse_course_input(name: str, credits_text: str, percent_text: str) -> tuple[str, int, float]:
     """Turn raw text (from the command line or a form) into clean course values."""
     clean_name = name.strip()
-    if not 1 <= len(clean_name) <= MAX_NAME_LENGTH:
+    if not 1 <= len(clean_name) <= MAX_NAME_LENGTH or not clean_name.isprintable():
         raise CourseInputError("INVALID_NAME", f"course name must be 1-{MAX_NAME_LENGTH} characters")
     try:
         credits = int(credits_text.strip())
@@ -141,28 +144,67 @@ class DataFileError(Exception):
     """courses.json exists but cannot be read as a list of courses (risk R2)."""
 
 
+def check_course_record(item: object, index: int, path: str) -> None:
+    """Every stored course must look like one written by `add` (review finding F1)."""
+    ok = (isinstance(item, dict)
+          and isinstance(item.get("name"), str)
+          and isinstance(item.get("credits"), int) and not isinstance(item.get("credits"), bool)
+          and isinstance(item.get("percent"), (int, float)) and not isinstance(item.get("percent"), bool))
+    if ok:
+        try:
+            validate_course(item["credits"], item["percent"])  # type: ignore[index]
+        except ValueError:
+            ok = False
+    if not ok:
+        raise DataFileError(f"{path}: course #{index + 1} is not a valid course "
+                            "(needs name, credits 1-30, percent 0-100); the file was not changed.")
+
+
 def load_courses(path=DATA_FILE):
     if not os.path.exists(path):
         return []
-    with open(path, encoding="utf-8") as f:
-        try:
+    try:
+        with open(path, encoding="utf-8") as f:
             data = json.load(f)
-        except json.JSONDecodeError as error:
-            raise DataFileError(f"{path} is not valid JSON ({error.msg}, line {error.lineno}). "
-                                "Fix or rename the file; it was not changed.") from error
+    except json.JSONDecodeError as error:
+        raise DataFileError(f"{path} is not valid JSON ({error.msg}, line {error.lineno}). "
+                            "Fix or rename the file; it was not changed.") from error
+    except (UnicodeDecodeError, OSError) as error:  # review finding F2
+        raise DataFileError(f"{path} cannot be read ({type(error).__name__}); it was not changed.") from error
     if not isinstance(data, list):
         raise DataFileError(f"{path} must contain a list of courses; it was not changed.")
+    for index, item in enumerate(data):
+        check_course_record(item, index, path)
     return data
 
 
 def save_courses(courses, path=DATA_FILE):
-    with open(path, "w") as f:
-        json.dump(courses, f, indent=2)
+    """Write to a temporary file first, then replace the old file in one step,
+    so a failed write never leaves an empty or half-written file (review finding F3)."""
+    folder = os.path.dirname(os.path.abspath(path))
+    handle, temp_path = tempfile.mkstemp(prefix=".courses-", suffix=".tmp", dir=folder)
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as f:
+            json.dump(courses, f, indent=2)
+        os.replace(temp_path, path)
+    except BaseException:
+        if os.path.exists(temp_path):
+            os.remove(temp_path)
+        raise
 
 
 # --- User-facing output (CLI) ----------------------------------------------
 
+def use_utf8_output() -> None:
+    """Windows uses cp1251 when output is piped or redirected, and that code page has no
+    Kazakh letters like "Қ". Print UTF-8 instead of crashing (found by human testing on Windows)."""
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
 def main():
+    use_utf8_output()
     parser = argparse.ArgumentParser(description="Simple GPA calculator")
     sub = parser.add_subparsers(dest="command")
 
@@ -188,11 +230,13 @@ def main():
 def run_command(args, parser):
     if args.command == "add":
         code, message, courses = add_course(load_courses(), args.name, args.credits, args.percent)
-        print(message)
         if code != "ADDED":
+            print(message)
             return 2
+        new_gpa = calculate_gpa(courses, "kbtu")  # calculated before saving (review finding F4)
         save_courses(courses)
-        print("GPA (" + KBTU.label + "): " + str(round(calculate_gpa(courses, "kbtu"), 2)))
+        print(message)
+        print("GPA (" + KBTU.label + "): " + str(round(new_gpa, 2)))
     elif args.command == "list":
         courses = load_courses()
         if not courses:
