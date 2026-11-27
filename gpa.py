@@ -61,7 +61,10 @@ def letter_to_points(letter, scale):
 
 
 MAX_CREDITS = 30
+MAX_NAME_LENGTH = 40
 
+
+# --- Input validation -------------------------------------------------------
 
 def validate_course(credits: int, percent: float) -> None:
     """Reject values that would make the GPA meaningless (risk R1)."""
@@ -69,6 +72,55 @@ def validate_course(credits: int, percent: float) -> None:
         raise ValueError(f"credits must be between 1 and {MAX_CREDITS}, got {credits}")
     if percent < 0 or percent > 100:
         raise ValueError(f"percent must be between 0 and 100, got {percent}")
+
+
+class CourseInputError(ValueError):
+    """Raw input for a new course is invalid. `code` is the contract reason code."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def parse_course_input(name: str, credits_text: str, percent_text: str) -> tuple[str, int, float]:
+    """Turn raw text (from the command line or a form) into clean course values."""
+    clean_name = name.strip()
+    if not 1 <= len(clean_name) <= MAX_NAME_LENGTH:
+        raise CourseInputError("INVALID_NAME", f"course name must be 1-{MAX_NAME_LENGTH} characters")
+    try:
+        credits = int(credits_text.strip())
+    except ValueError:
+        credits = 0
+    if not 1 <= credits <= MAX_CREDITS:
+        raise CourseInputError("INVALID_CREDITS",
+                               f"credits must be between 1 and {MAX_CREDITS} (whole number), got {credits_text}")
+    try:
+        percent = float(percent_text.strip())
+    except ValueError:
+        percent = -1.0
+    if not 0 <= percent <= 100:
+        raise CourseInputError("INVALID_PERCENT",
+                               f"percent must be a number between 0 and 100, got {percent_text}")
+    return clean_name, credits, percent
+
+
+# --- Core logic --------------------------------------------------------------
+
+def same_course(a: str, b: str) -> bool:
+    return a.strip().casefold() == b.strip().casefold()
+
+
+def add_course(courses: list[dict], name: str, credits_text: str, percent_text: str) -> tuple[str, str, list[dict]]:
+    """Feature 'add a course'. Returns (reason code, message, new course list).
+    The list that is passed in is never changed."""
+    try:
+        clean_name, credits, percent = parse_course_input(name, credits_text, percent_text)
+    except CourseInputError as error:
+        return error.code, "Error: " + str(error), courses
+    if any(same_course(c["name"], clean_name) for c in courses):
+        return "DUPLICATE_COURSE", "Error: course already added: " + clean_name, courses
+    updated = courses + [{"name": clean_name, "credits": credits, "percent": percent}]
+    return "ADDED", "Added " + clean_name, updated
 
 
 def calculate_gpa(courses, scale):
@@ -108,14 +160,16 @@ def save_courses(courses, path=DATA_FILE):
         json.dump(courses, f, indent=2)
 
 
+# --- User-facing output (CLI) ----------------------------------------------
+
 def main():
     parser = argparse.ArgumentParser(description="Simple GPA calculator")
     sub = parser.add_subparsers(dest="command")
 
     add = sub.add_parser("add", help="add a course")
     add.add_argument("name")
-    add.add_argument("credits", type=int)
-    add.add_argument("percent", type=float)
+    add.add_argument("credits")
+    add.add_argument("percent")
 
     sub.add_parser("list", help="list courses")
 
@@ -133,15 +187,12 @@ def main():
 
 def run_command(args, parser):
     if args.command == "add":
-        try:
-            validate_course(args.credits, args.percent)
-        except ValueError as error:
-            print("Error: " + str(error))
+        code, message, courses = add_course(load_courses(), args.name, args.credits, args.percent)
+        print(message)
+        if code != "ADDED":
             return 2
-        courses = load_courses()
-        courses.append({"name": args.name, "credits": args.credits, "percent": args.percent})
         save_courses(courses)
-        print("Added " + args.name)
+        print("GPA (" + KBTU.label + "): " + str(round(calculate_gpa(courses, "kbtu"), 2)))
     elif args.command == "list":
         courses = load_courses()
         if not courses:
